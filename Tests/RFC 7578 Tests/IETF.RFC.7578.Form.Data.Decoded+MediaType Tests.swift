@@ -1,0 +1,335 @@
+import Byte
+import RFC_2045
+import RFC_2046
+import RFC_2183
+import RFC_9110
+import Testing
+
+@testable import RFC_7578
+
+enum `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {}
+
+extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
+    @Suite
+    struct `IETF.RFC.7578 Form Data Decoded from Media Type Tests` {
+
+        static let mediaType = IETF.RFC.`9110`.MediaType(
+            "multipart",
+            "form-data",
+            parameters: ["boundary": "XyZ"]
+        )
+
+        static func body(_ lines: [String]) -> [UInt8] {
+            Array(lines.joined(separator: "\r\n").utf8)
+        }
+
+        static let textAndFile = body([
+            "--XyZ",
+            "Content-Disposition: form-data; name=\"title\"",
+            "",
+            "Hello, world",
+            "--XyZ",
+            "Content-Disposition: form-data; name=\"upload\"; filename=\"notes.txt\"",
+            "Content-Type: text/plain",
+            "",
+            "line one",
+            "line two",
+            "--XyZ--",
+            "",
+        ])
+
+        @Suite
+        struct Unit {
+            @Test
+            func `Decodes a text field and a file`() throws {
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)
+
+                #expect(decoded.fields.count == 1)
+                #expect(decoded["title"] == "Hello, world")
+
+                let file = try #require(decoded.file(named: "upload"))
+                #expect(file.filename.rawValue == "notes.txt")
+                #expect(file.contentType?.type == "text")
+                #expect(file.contentType?.subtype == "plain")
+                #expect(file.content == Array("line one\r\nline two".utf8))
+            }
+
+            @Test
+            func `Keeps file bytes that are not text as they are`() throws {
+                var bytes = Array("--XyZ\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.bin\"\r\n\r\n".utf8)
+                let content: [UInt8] = [0x00, 0xFF, 0x0D, 0x0A, 0x2D, 0x2D, 0x80]
+                bytes += content
+                bytes += Array("\r\n--XyZ--\r\n".utf8)
+
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+
+                #expect(decoded.file(named: "f")?.content == content)
+            }
+
+            @Test
+            func `Ignores the preamble, the epilogue and transport padding`() throws {
+                let bytes = body([
+                    "This is the preamble.",
+                    "--XyZ \t",
+                    "Content-Disposition: form-data; name=\"a\"",
+                    "",
+                    "1",
+                    "--XyZ--",
+                    "This is the epilogue.",
+                ])
+
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+
+                #expect(decoded.fields.map(\.name) == ["a"])
+                #expect(decoded["a"] == "1")
+            }
+
+            @Test
+            func `A line that only starts with the boundary is content`() throws {
+                let bytes = body([
+                    "--XyZ",
+                    "Content-Disposition: form-data; name=\"a\"",
+                    "",
+                    "--XyZabc",
+                    "--XyZ--",
+                ])
+
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+
+                #expect(decoded["a"] == "--XyZabc")
+            }
+
+            @Test
+            func `A body with only a close delimiter is an empty form`() throws {
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(
+                    body(["--XyZ--", ""]),
+                    mediaType: mediaType
+                )
+
+                #expect(decoded.fields.isEmpty)
+                #expect(decoded.files.isEmpty)
+            }
+
+            @Test
+            func `Reads the boundary from a parsed Content-Type`() throws {
+                let mediaType = try #require(
+                    IETF.RFC.`9110`.MediaType(parsing: "Multipart/Form-Data; Boundary=\"XyZ\"")
+                )
+
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)
+
+                #expect(decoded["title"] == "Hello, world")
+            }
+
+            @Test
+            func `Decodes what formData(fields:files:boundary:) builds`() throws {
+                let file = try IETF.RFC.`7578`.Form.Data.File(
+                    fieldName: "avatar",
+                    filename: try IETF.RFC.`2183`.Filename("photo.jpg"),
+                    contentType: try IETF.RFC.`2045`.ContentType("image/jpeg"),
+                    content: [0xFF, 0xD8, 0xFF, 0xE0]
+                )
+                let multipart = try IETF.RFC.`2046`.Multipart.formData(
+                    fields: ["name": "Ada", "city": "Zürich"],
+                    files: [file]
+                )
+                let mediaType = IETF.RFC.`9110`.MediaType(
+                    "multipart",
+                    "form-data",
+                    parameters: ["boundary": multipart.boundary.rawValue]
+                )
+
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([Byte](multipart).map(\.bitPattern), mediaType: mediaType)
+
+                #expect(decoded == (try multipart.formData()))
+                #expect(decoded["city"] == "Zürich")
+                #expect(decoded.file(named: "avatar")?.content == [0xFF, 0xD8, 0xFF, 0xE0])
+            }
+        }
+
+        @Suite
+        struct `Edge Case` {
+            @Test
+            func `A non-ASCII file name arrives percent-encoded (RFC 7578 §4.2)`() throws {
+                let bytes = body([
+                    "--XyZ",
+                    "Content-Disposition: form-data; name=\"cv\"; filename=\"résumé 日本.pdf\"",
+                    "Content-Type: application/pdf",
+                    "",
+                    "%PDF",
+                    "--XyZ--",
+                ])
+
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+
+                let file = try #require(decoded.file(named: "cv"))
+                #expect(file.filename.rawValue == "r%C3%A9sum%C3%A9 %E6%97%A5%E6%9C%AC.pdf")
+                #expect(file.content == Array("%PDF".utf8))
+            }
+
+            @Test
+            func `A file name sent percent-encoded decodes the same as one sent in UTF-8`() throws {
+                func filename(_ spelling: String) throws -> String? {
+                    let bytes = body([
+                        "--XyZ",
+                        "Content-Disposition: form-data; name=\"cv\"; filename=\"\(spelling)\"",
+                        "",
+                        "x",
+                        "--XyZ--",
+                    ])
+                    return try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+                        .file(named: "cv")?.filename.rawValue
+                }
+
+                #expect(try filename("résumé.pdf") == "r%C3%A9sum%C3%A9.pdf")
+                #expect(try filename("r%C3%A9sum%C3%A9.pdf") == "r%C3%A9sum%C3%A9.pdf")
+            }
+
+            @Test
+            func `A non-ASCII text value decodes as UTF-8`() throws {
+                let bytes = body([
+                    "--XyZ",
+                    "Content-Disposition: form-data; name=\"greeting\"",
+                    "",
+                    "Grüße 👋",
+                    "--XyZ--",
+                ])
+
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+
+                #expect(decoded["greeting"] == "Grüße 👋")
+            }
+
+            @Test
+            func `Accepts bare LF line breaks`() throws {
+                let bytes = Array(
+                    "--XyZ\nContent-Disposition: form-data; name=\"a\"\n\nvalue\n--XyZ--\n".utf8
+                )
+
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+
+                #expect(decoded["a"] == "value")
+            }
+
+            @Test
+            func `A media type without a boundary fails`() {
+                let mediaType = IETF.RFC.`9110`.MediaType("multipart", "form-data")
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.missingBoundary) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)
+                }
+            }
+
+            @Test
+            func `An empty boundary fails as missing`() {
+                let mediaType = IETF.RFC.`9110`.MediaType(
+                    "multipart",
+                    "form-data",
+                    parameters: ["boundary": ""]
+                )
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.missingBoundary) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)
+                }
+            }
+
+            @Test
+            func `A boundary longer than 70 characters fails`() {
+                let boundary = String(repeating: "a", count: 71)
+                let mediaType = IETF.RFC.`9110`.MediaType(
+                    "multipart",
+                    "form-data",
+                    parameters: ["boundary": boundary]
+                )
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.invalidBoundary(boundary)) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)
+                }
+            }
+
+            @Test
+            func `A media type that is not multipart/form-data fails`() {
+                let mixed = IETF.RFC.`9110`.MediaType(
+                    "multipart",
+                    "mixed",
+                    parameters: ["boundary": "XyZ"]
+                )
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.notFormData("multipart/mixed; boundary=XyZ")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mixed)
+                }
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.notFormData("application/json")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: .json)
+                }
+            }
+
+            @Test(arguments: [
+                "--XyZ\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nHello",
+                "--XyZ\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nHello\r\n--XyZ",
+                "--XyZ\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nHello\r\n--XyZ-",
+                "--XyZ\r\nContent-Disposition: form-da",
+                "--XyZ",
+                "",
+            ])
+            func `A body that ends before its close delimiter fails`(_ text: String) {
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.truncated) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(Array(text.utf8), mediaType: mediaType)
+                }
+            }
+
+            @Test
+            func `Every cut of a valid body before its close delimiter fails as truncated`() {
+                let end = textAndFile.count - Array("--\r\n".utf8).count
+                textAndFile.indices.prefix(end).forEach { length in
+                    #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.truncated) {
+                        try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile.prefix(length), mediaType: mediaType)
+                    }
+                }
+            }
+
+            @Test
+            func `A part without an empty line after its header fields fails`() {
+                let bytes = body([
+                    "--XyZ",
+                    "Content-Disposition: form-data; name=\"a\"",
+                    "--XyZ--",
+                ])
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.invalidBodyPart("header fields are not followed by an empty line")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+                }
+            }
+
+            @Test
+            func `A part without Content-Disposition fails`() {
+                let bytes = body([
+                    "--XyZ",
+                    "Content-Type: text/plain",
+                    "",
+                    "x",
+                    "--XyZ--",
+                ])
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.missingContentDisposition) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+                }
+            }
+
+            @Test
+            func `A base64 Content-Transfer-Encoding fails (RFC 7578 §4.7)`() {
+                let bytes = body([
+                    "--XyZ",
+                    "Content-Disposition: form-data; name=\"a\"",
+                    "Content-Transfer-Encoding: base64",
+                    "",
+                    "aGk=",
+                    "--XyZ--",
+                ])
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.self) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+                }
+            }
+        }
+    }
+}

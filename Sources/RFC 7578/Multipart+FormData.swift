@@ -1,0 +1,91 @@
+import Byte
+import RFC_2045
+public import RFC_2046
+import RFC_2183
+
+extension IETF.RFC.`2046`.Multipart {
+
+    public static func formData(
+        fields: [String: String],
+        files: [IETF.RFC.`7578`.Form.Data.File] = [],
+        boundary: String? = nil
+    ) throws(Error) -> Self {
+        var parts: [IETF.RFC.`2046`.BodyPart] = []
+
+        for (name, value) in fields.sorted(by: { $0.key < $1.key }) {
+            var headers = IETF.RFC.`2046`.BodyPart.Headers()
+            headers.contentDisposition = IETF.RFC.`2183`.ContentDisposition.formData(name: try fieldName(name))
+            headers.contentType = .textPlainUTF8
+            parts.append(
+                IETF.RFC.`2046`.BodyPart(
+                    headers: headers,
+                    content: IETF.RFC.`2046`.BodyPart.Content(value.utf8.map(Byte.init(bitPattern:)))
+                )
+            )
+        }
+
+        for file in files {
+
+            var headers = IETF.RFC.`2046`.BodyPart.Headers()
+            headers.contentDisposition = IETF.RFC.`2183`.ContentDisposition.formData(
+                name: try fieldName(file.fieldName),
+                filename: file.filename
+            )
+            headers.contentType = file.contentType
+            parts.append(
+                IETF.RFC.`2046`.BodyPart(
+                    headers: headers,
+                    content: IETF.RFC.`2046`.BodyPart.Content(file.content.map(Byte.init(bitPattern:)))
+                )
+            )
+        }
+
+        let effectiveBoundary: IETF.RFC.`2046`.Boundary
+        if let boundary {
+            do throws(IETF.RFC.`2046`.Boundary.Error) {
+                effectiveBoundary = try IETF.RFC.`2046`.Boundary(boundary)
+            } catch {
+                throw .invalidFormat("\(error)")
+            }
+            guard !occurs(effectiveBoundary, in: parts) else {
+                throw .invalidFormat("boundary '\(boundary)' occurs in the content of a part")
+            }
+        } else {
+            var candidate = IETF.RFC.`2046`.Boundary.random()
+            while occurs(candidate, in: parts) {
+                candidate = IETF.RFC.`2046`.Boundary.random()
+            }
+            effectiveBoundary = candidate
+        }
+
+        return try Self(
+            subtype: .formData,
+            parts: parts,
+            boundary: effectiveBoundary
+        )
+    }
+
+    private static func occurs(
+        _ boundary: IETF.RFC.`2046`.Boundary,
+        in parts: [IETF.RFC.`2046`.BodyPart]
+    ) -> Bool {
+        let delimiter = [Byte]("--\(boundary)".utf8.map(Byte.init(bitPattern:)))
+        return parts.contains { part in
+            part.content.rawValue.firstRange(of: delimiter) != nil
+        }
+    }
+
+    private static func fieldName(_ name: String) throws(Error) -> IETF.RFC.`2183`.ParameterValue {
+        do throws(IETF.RFC.`2183`.ParameterValue.Error) {
+            return try IETF.RFC.`2183`.ParameterValue(name)
+        } catch {
+            throw .invalidFormat("\(error)")
+        }
+    }
+
+    public func formData() throws(IETF.RFC.`7578`.Form.Data.Decoded.Error)
+        -> IETF.RFC.`7578`.Form.Data.Decoded
+    {
+        try IETF.RFC.`7578`.Form.Data.Decoded(self)
+    }
+}
