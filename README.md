@@ -1,6 +1,6 @@
 # ietf-rfc-7578
 
-Use this package when you build or read a `multipart/form-data` body, such as an HTML form submission with file uploads. To build one, call `IETF.RFC.`2046`.Multipart.formData(fields:files:boundary:)` with `IETF.RFC.`7578`.Form.Data.File` values for the uploads. To read one, start from `IETF.RFC.`7578`.Form.Data.Decoded`, which splits the parts into text fields and files. To read a request body, call `IETF.RFC.`7578`.Form.Data.Decoded(body, mediaType:)` with the RFC 9110 media type of its `Content-Type`. For other multipart subtypes, use swift-rfc-2046 directly. For `Codable`, add the `RFC 7578 Foundation Integration` product.
+Use this package when you build or read a `multipart/form-data` body, such as an HTML form submission with file uploads. To build one, call `IETF.RFC.`2046`.Multipart.formData(fields:files:boundary:)` with `IETF.RFC.`7578`.Form.Data.File` values for the uploads. To read one, start from `IETF.RFC.`7578`.Form.Data.Decoded`, which splits the parts into text fields and files. To read a request body, call `IETF.RFC.`7578`.Form.Data.Decoded(body, mediaType:)` with the RFC 9110 media type of its `Content-Type`. For other multipart subtypes, use swift-rfc-2046 directly. For `Codable`, add the `IETF RFC 7578 Foundation Integration` product.
 
 ## Laws
 
@@ -14,4 +14,4 @@ Use this package when you build or read a `multipart/form-data` body, such as an
 - Octets outside US-ASCII in a part's header fields are percent-encoded, as RFC 7578 §4.2 gives for file names. So the file name `résumé.pdf`, sent in UTF-8 or percent-encoded, reads as `r%C3%A9sum%C3%A9.pdf`.
 - A part with a `base64` or `quoted-printable` Content-Transfer-Encoding fails (RFC 7578 §4.7). File bytes are kept as they are.
 - Fields and files keep the order of the parts, including repeated names. `IETF.RFC.`7578`.Form.Data.Decoded` subscripted by name returns the first value.
-- With `RFC 7578 Foundation Integration`, a field encodes as its `name` and `value`, a file as its `fieldName`, `filename`, optional `contentType` and `content` bytes, and a decoded form as its `fields` and `files`. An empty name or an unsafe filename such as `../x` fails to decode.
+- With `IETF RFC 7578 Foundation Integration`, a field encodes as its `name` and `value`, a file as its `fieldName`, `filename`, optional `contentType` and `content` bytes, and a decoded form as its `fields` and `files`. An empty name or an unsafe filename such as `../x` fails to decode.

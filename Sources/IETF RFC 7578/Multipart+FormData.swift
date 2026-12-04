@@ -71,7 +71,7 @@ extension IETF.RFC.`2046`.Multipart {
     ) -> Bool {
         let delimiter = [Byte]("--\(boundary)".utf8.map(Byte.init(bitPattern:)))
         return parts.contains { part in
-            part.content.rawValue.firstRange(of: delimiter) != nil
+            [Byte](part.content).firstRange(of: delimiter) != nil
         }
     }
 

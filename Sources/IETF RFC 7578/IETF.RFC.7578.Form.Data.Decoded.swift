@@ -42,7 +42,7 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
                         fieldName: name,
                         filename: filename,
                         contentType: part.headers.contentType,
-                        content: part.content.rawValue.map(\.bitPattern)
+                        content: [Byte](part.content).map(\.bitPattern)
                     )
                 } catch {
 
@@ -55,7 +55,7 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
                     part.headers.contentType?.charset
                     ?? defaultCharset
                     ?? .utf8
-                guard let value = Self.text(part.content.rawValue, charset: charset)
+                guard let value = Self.text([Byte](part.content), charset: charset)
                 else {
                     guard !Self.isSupported(charset) else {
                         throw .invalidTextContent(fieldName: name)
@@ -106,7 +106,7 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
         }
         guard disposition.type == IETF.RFC.`2183`.DispositionType.formData else {
 
-            throw .invalidDispositionType(disposition.type.rawValue)
+            throw .invalidDispositionType(disposition.type.description)
         }
         guard let name = disposition.name?.value, !name.isEmpty else {
             throw .missingFieldName
@@ -132,7 +132,7 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
                 continue
             }
 
-            guard let label = text(part.content.rawValue, charset: .utf8) else {
+            guard let label = text([Byte](part.content), charset: .utf8) else {
                 throw .invalidTextContent(fieldName: charsetFieldName)
             }
             do throws(IETF.RFC.`2045`.Charset.Error) {

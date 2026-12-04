@@ -2,4 +2,4 @@ version: 1
 builder:
   configs:
   - documentation_targets:
-    - RFC 7578
+    - IETF RFC 7578

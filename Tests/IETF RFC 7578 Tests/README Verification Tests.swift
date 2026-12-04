@@ -3,7 +3,7 @@ import RFC_2046
 import RFC_2183
 import Testing
 
-@testable import RFC_7578
+@testable import IETF_RFC_7578
 
 enum `README Verification Tests` {}
 

@@ -1,4 +1,4 @@
-public import RFC_7578
+public import IETF_RFC_7578
 
 extension IETF.RFC.`7578`.Form.Data.Decoded: Encodable, Decodable {
 

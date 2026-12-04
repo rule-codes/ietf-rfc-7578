@@ -1,8 +1,8 @@
 import Foundation
+import IETF_RFC_7578
+import IETF_RFC_7578_Foundation_Integration
 import RFC_2045
 import RFC_2183
-import RFC_7578
-import RFC_7578_Foundation_Integration
 import Testing
 
 @Suite

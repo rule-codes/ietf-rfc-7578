@@ -13,12 +13,12 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "RFC 7578",
-            targets: ["RFC 7578"]
+            name: "IETF RFC 7578",
+            targets: ["IETF RFC 7578"]
         ),
         .library(
-            name: "RFC 7578 Foundation Integration",
-            targets: ["RFC 7578 Foundation Integration"]
+            name: "IETF RFC 7578 Foundation Integration",
+            targets: ["IETF RFC 7578 Foundation Integration"]
         ),
     ],
     dependencies: [
@@ -35,7 +35,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "RFC 7578",
+            name: "IETF RFC 7578",
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Byte", package: "byte"),
@@ -46,9 +46,9 @@ let package = Package(
             ]
         ),
         .target(
-            name: "RFC 7578 Foundation Integration",
+            name: "IETF RFC 7578 Foundation Integration",
             dependencies: [
-                .target(name: "RFC 7578"),
+                .target(name: "IETF RFC 7578"),
                 .product(name: "RFC 2045", package: "ietf-rfc-2045"),
                 .product(
                     name: "RFC 2045 Foundation Integration",
@@ -62,9 +62,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "RFC 7578 Tests",
+            name: "IETF RFC 7578 Tests",
             dependencies: [
-                .target(name: "RFC 7578"),
+                .target(name: "IETF RFC 7578"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "RFC 2045", package: "ietf-rfc-2045"),
                 .product(name: "RFC 2046", package: "ietf-rfc-2046"),
@@ -73,10 +73,10 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "RFC 7578 Foundation Integration Tests",
+            name: "IETF RFC 7578 Foundation Integration Tests",
             dependencies: [
-                .target(name: "RFC 7578"),
-                .target(name: "RFC 7578 Foundation Integration"),
+                .target(name: "IETF RFC 7578"),
+                .target(name: "IETF RFC 7578 Foundation Integration"),
                 .product(name: "RFC 2045", package: "ietf-rfc-2045"),
                 .product(name: "RFC 2183", package: "ietf-rfc-2183"),
             ]

@@ -4,7 +4,7 @@ import RFC_2046
 import RFC_2183
 import Testing
 
-@testable import RFC_7578
+@testable import IETF_RFC_7578
 
 enum `IETF.RFC.7578.Form.Data.Decoded Tests` {}
 
@@ -16,9 +16,9 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             name: String,
             content: [UInt8],
             contentType: IETF.RFC.`2045`.ContentType? = nil
-        ) -> IETF.RFC.`2046`.BodyPart {
+        ) throws -> IETF.RFC.`2046`.BodyPart {
             var headers = IETF.RFC.`2046`.BodyPart.Headers()
-            headers.contentDisposition = IETF.RFC.`2183`.ContentDisposition.formData(name: IETF.RFC.`2183`.ParameterValue(__unchecked: (), rawValue: name))
+            headers.contentDisposition = IETF.RFC.`2183`.ContentDisposition.formData(name: try IETF.RFC.`2183`.ParameterValue(name))
             headers.contentType = contentType
             return IETF.RFC.`2046`.BodyPart(
                 headers: headers,
@@ -30,8 +30,8 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             name: String,
             value: String,
             contentType: IETF.RFC.`2045`.ContentType? = nil
-        ) -> IETF.RFC.`2046`.BodyPart {
-            fieldPart(name: name, content: Array(value.utf8), contentType: contentType)
+        ) throws -> IETF.RFC.`2046`.BodyPart {
+            try fieldPart(name: name, content: Array(value.utf8), contentType: contentType)
         }
 
         static func filePart(
@@ -57,8 +57,8 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Projects text parts to named fields`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(name: "username", value: "john_doe"),
-                    fieldPart(name: "email", value: "john@example.com"),
+                    try fieldPart(name: "username", value: "john_doe"),
+                    try fieldPart(name: "email", value: "john@example.com"),
                 ])
 
                 #expect(decoded.fields.count == 2)
@@ -91,8 +91,8 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Preserves duplicate field names in part order`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(name: "tag", value: "swift"),
-                    fieldPart(name: "tag", value: "rfc7578"),
+                    try fieldPart(name: "tag", value: "swift"),
+                    try fieldPart(name: "tag", value: "rfc7578"),
                 ])
 
                 #expect(decoded.fields(named: "tag").map(\.value) == ["swift", "rfc7578"])
@@ -114,7 +114,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Decodes text per explicit ISO-8859-1 charset parameter`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(
+                    try fieldPart(
                         name: "city",
                         content: [0x4C, 0x69, 0xE8, 0x67, 0x65],
                         contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=ISO-8859-1")
@@ -127,7 +127,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Decodes text per explicit UTF-16BE charset parameter`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(
+                    try fieldPart(
                         name: "greeting",
                         content: [0x00, 0x48, 0x00, 0x69],
                         contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=UTF-16BE")
@@ -140,8 +140,8 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Applies the _charset_ field as default charset per section 5-1-1`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(name: "_charset_", value: "ISO-8859-1"),
-                    fieldPart(name: "city", content: [0xE9]),
+                    try fieldPart(name: "_charset_", value: "ISO-8859-1"),
+                    try fieldPart(name: "city", content: [0xE9]),
                 ])
 
                 #expect(decoded["city"] == "é")
@@ -151,8 +151,8 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Explicit charset parameter overrides the _charset_ default`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(name: "_charset_", value: "UTF-16BE"),
-                    fieldPart(
+                    try fieldPart(name: "_charset_", value: "UTF-16BE"),
+                    try fieldPart(
                         name: "name",
                         value: "plain",
                         contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=UTF-8")
@@ -165,7 +165,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Defaults to UTF-8 when no charset is declared`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(name: "emoji", value: "héllo ✓")
+                    try fieldPart(name: "emoji", value: "héllo ✓")
                 ])
 
                 #expect(decoded["emoji"] == "héllo ✓")
@@ -230,7 +230,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
 
             @Test
             func `Invalid UTF-8 content throws invalidTextContent`() throws {
-                let part = fieldPart(name: "broken", content: [0xC3, 0x28])
+                let part = try fieldPart(name: "broken", content: [0xC3, 0x28])
 
                 #expect(
                     throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.invalidTextContent(
@@ -243,7 +243,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
 
             @Test
             func `Non-ASCII bytes under US-ASCII charset throw invalidTextContent`() throws {
-                let part = fieldPart(
+                let part = try fieldPart(
                     name: "ascii",
                     content: [0xE9],
                     contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=US-ASCII")
@@ -260,7 +260,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
 
             @Test
             func `Unsupported charset throws unsupportedCharset`() throws {
-                let part = fieldPart(
+                let part = try fieldPart(
                     name: "legacy",
                     content: [0x61],
                     contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=KOI8-R")
@@ -279,8 +279,8 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
                     throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.unsupportedCharset("EBCDIC")
                 ) {
                     try IETF.RFC.`7578`.Form.Data.Decoded([
-                        fieldPart(name: "_charset_", value: "EBCDIC"),
-                        fieldPart(name: "field", content: [0x61]),
+                        try fieldPart(name: "_charset_", value: "EBCDIC"),
+                        try fieldPart(name: "field", content: [0x61]),
                     ])
                 }
             }
@@ -288,7 +288,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `UTF-16 honors a little-endian BOM`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(
+                    try fieldPart(
                         name: "bom",
                         content: [0xFF, 0xFE, 0x48, 0x00, 0x69, 0x00],
                         contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=UTF-16")
@@ -301,7 +301,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `UTF-16 without BOM defaults to big-endian`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(
+                    try fieldPart(
                         name: "nobom",
                         content: [0x00, 0x48, 0x00, 0x69],
                         contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=UTF-16")
@@ -313,7 +313,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
 
             @Test
             func `Odd-length UTF-16 content throws invalidTextContent`() throws {
-                let part = fieldPart(
+                let part = try fieldPart(
                     name: "odd",
                     content: [0x00, 0x48, 0x00],
                     contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=UTF-16BE")
@@ -336,7 +336,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Empty field content decodes to empty string`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(name: "empty", content: [])
+                    try fieldPart(name: "empty", content: [])
                 ])
                 #expect(decoded["empty"]?.isEmpty == true)
             }
@@ -344,7 +344,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Missing field or file lookups return nil`() throws {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
-                    fieldPart(name: "present", value: "yes")
+                    try fieldPart(name: "present", value: "yes")
                 ])
                 #expect(decoded["absent"] == nil)
                 #expect(decoded.file(named: "absent") == nil)

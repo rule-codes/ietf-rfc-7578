@@ -1,6 +1,6 @@
 import Testing
 
-@testable import RFC_7578
+@testable import IETF_RFC_7578
 
 enum `IETF.RFC.7578.Form.Data.Field Tests` {}
 
