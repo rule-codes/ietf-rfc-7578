@@ -1,5 +1,5 @@
-public import RFC_2045
-public import RFC_2183
+public import IETF_RFC_2045
+public import IETF_RFC_2183
 
 extension IETF.RFC.`7578`.Form.Data {
 

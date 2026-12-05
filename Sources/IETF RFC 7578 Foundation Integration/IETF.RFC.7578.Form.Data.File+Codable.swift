@@ -1,8 +1,8 @@
 public import IETF_RFC_7578
-import RFC_2045
-import RFC_2045_Foundation_Integration
-import RFC_2183
-import RFC_2183_Foundation_Integration
+import IETF_RFC_2045
+import IETF_RFC_2045_Foundation_Integration
+import IETF_RFC_2183
+import IETF_RFC_2183_Foundation_Integration
 
 extension IETF.RFC.`7578`.Form.Data.File: Encodable, Decodable {
 

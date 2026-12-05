@@ -39,24 +39,24 @@ let package = Package(
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "RFC 2045", package: "ietf-rfc-2045"),
-                .product(name: "RFC 2046", package: "ietf-rfc-2046"),
-                .product(name: "RFC 2183", package: "ietf-rfc-2183"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
+                .product(name: "IETF RFC 2046", package: "ietf-rfc-2046"),
+                .product(name: "IETF RFC 2183", package: "ietf-rfc-2183"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
             ]
         ),
         .target(
             name: "IETF RFC 7578 Foundation Integration",
             dependencies: [
                 .target(name: "IETF RFC 7578"),
-                .product(name: "RFC 2045", package: "ietf-rfc-2045"),
+                .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
                 .product(
-                    name: "RFC 2045 Foundation Integration",
+                    name: "IETF RFC 2045 Foundation Integration",
                     package: "ietf-rfc-2045"
                 ),
-                .product(name: "RFC 2183", package: "ietf-rfc-2183"),
+                .product(name: "IETF RFC 2183", package: "ietf-rfc-2183"),
                 .product(
-                    name: "RFC 2183 Foundation Integration",
+                    name: "IETF RFC 2183 Foundation Integration",
                     package: "ietf-rfc-2183"
                 ),
             ]
@@ -66,10 +66,10 @@ let package = Package(
             dependencies: [
                 .target(name: "IETF RFC 7578"),
                 .product(name: "Byte", package: "byte"),
-                .product(name: "RFC 2045", package: "ietf-rfc-2045"),
-                .product(name: "RFC 2046", package: "ietf-rfc-2046"),
-                .product(name: "RFC 2183", package: "ietf-rfc-2183"),
-                .product(name: "RFC 9110", package: "ietf-rfc-9110"),
+                .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
+                .product(name: "IETF RFC 2046", package: "ietf-rfc-2046"),
+                .product(name: "IETF RFC 2183", package: "ietf-rfc-2183"),
+                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
             ]
         ),
         .testTarget(
@@ -77,8 +77,8 @@ let package = Package(
             dependencies: [
                 .target(name: "IETF RFC 7578"),
                 .target(name: "IETF RFC 7578 Foundation Integration"),
-                .product(name: "RFC 2045", package: "ietf-rfc-2045"),
-                .product(name: "RFC 2183", package: "ietf-rfc-2183"),
+                .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
+                .product(name: "IETF RFC 2183", package: "ietf-rfc-2183"),
             ]
         ),
     ],

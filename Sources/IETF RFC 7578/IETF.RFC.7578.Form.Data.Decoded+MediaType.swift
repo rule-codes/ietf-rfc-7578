@@ -1,7 +1,7 @@
 import Byte
-import RFC_2045
-import RFC_2046
-public import RFC_9110
+import IETF_RFC_2045
+import IETF_RFC_2046
+public import IETF_RFC_9110
 
 extension IETF.RFC.`7578`.Form.Data.Decoded {
 

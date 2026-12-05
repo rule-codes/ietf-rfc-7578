@@ -1,6 +1,6 @@
-import RFC_2045
-import RFC_2046
-import RFC_2183
+import IETF_RFC_2045
+import IETF_RFC_2046
+import IETF_RFC_2183
 import Testing
 
 @testable import IETF_RFC_7578

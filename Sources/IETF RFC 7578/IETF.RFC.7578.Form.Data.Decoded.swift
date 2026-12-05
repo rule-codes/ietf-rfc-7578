@@ -1,7 +1,7 @@
 import Byte
-import RFC_2045
-public import RFC_2046
-import RFC_2183
+import IETF_RFC_2045
+public import IETF_RFC_2046
+import IETF_RFC_2183
 
 extension IETF.RFC.`7578`.Form.Data {
 
