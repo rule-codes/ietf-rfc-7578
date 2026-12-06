@@ -280,7 +280,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
             @Test
             func `Every cut of a valid body before its close delimiter fails as truncated`() {
                 let end = textAndFile.count - Array("--\r\n".utf8).count
-                textAndFile.indices.prefix(end).forEach { length in
+                for length in textAndFile.indices.prefix(end) {
                     #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.truncated) {
                         try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile.prefix(length), mediaType: mediaType)
                     }
