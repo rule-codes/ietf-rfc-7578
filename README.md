@@ -1,6 +1,6 @@
 # ietf-rfc-7578
 
-Use this package when you build or read a `multipart/form-data` body, such as an HTML form submission with file uploads. To build one, call `IETF.RFC.`2046`.Multipart.formData(fields:files:boundary:)` with `IETF.RFC.`7578`.Form.Data.File` values for the uploads. To read one, start from `IETF.RFC.`7578`.Form.Data.Decoded`, which splits the parts into text fields and files. To read a request body, call `IETF.RFC.`7578`.Form.Data.Decoded(body, mediaType:)` with the RFC 9110 media type of its `Content-Type`. For other multipart subtypes, use swift-rfc-2046 directly. For `Codable`, add the `IETF RFC 7578 Foundation Integration` product.
+Use this package when you build or read a `multipart/form-data` body, such as an HTML form submission with file uploads. To build one, call `IETF.RFC.`2046`.Multipart.formData(fields:files:boundary:)` with `IETF.RFC.`7578`.Form.Data.File` values for the uploads. To read one, start from `IETF.RFC.`7578`.Form.Data.Decoded`, which splits the parts into text fields and files. To read a request body, call `IETF.RFC.`7578`.Form.Data.Decoded(body, mediaType:)` with the RFC 9110 media type of its `Content-Type`. For other multipart subtypes, use ietf-rfc-2046 directly. For `Codable`, add the `IETF RFC 7578 Foundation Integration` product.
 
 ## Laws
 
