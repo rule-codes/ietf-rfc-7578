@@ -5,7 +5,7 @@ import IETF_RFC_2183
 
 extension IETF.RFC.`7578`.Form.Data {
 
-    public struct Decoded: Hashable, Sendable {
+    @frozen public struct Decoded: Hashable, Sendable {
 
         public let fields: [Field]
 

@@ -1,3 +1,3 @@
 extension IETF.RFC.`7578` {
-    public enum Form {}
+    @frozen public enum Form {}
 }

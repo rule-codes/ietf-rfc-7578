@@ -5,7 +5,6 @@ public import IETF_RFC_9110
 
 extension IETF.RFC.`7578`.Form.Data.Decoded {
 
-    /// Decodes the `multipart/form-data` body `body`, framed by the `boundary` parameter of `mediaType`.
     public init<Bytes: Swift::Collection>(
         _ body: Bytes,
         mediaType: IETF.RFC.`9110`.MediaType
@@ -41,7 +40,6 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
     private static let space = Byte(bitPattern: 0x20)
     private static let htab = Byte(bitPattern: 0x09)
 
-    /// The bytes of each part between the delimiters of the valid boundary `delimiter`, throwing `.truncated` when no close delimiter ends them.
     private static func regions(
         of bytes: [Byte],
         delimiter boundary: String
@@ -85,7 +83,6 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
         throw .truncated
     }
 
-    /// The next line from `start` that begins with `dash`, where `prefixLength` counts the line break before it.
     private static func delimiterLine(
         in bytes: [Byte],
         from start: Int,
@@ -107,7 +104,6 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
         return nil
     }
 
-    /// The part `region` holds: header fields up to the first empty line, then content.
     private static func bodyPart(
         _ region: ArraySlice<Byte>
     ) throws(Error) -> IETF.RFC.`2046`.BodyPart {
@@ -155,7 +151,6 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
         )
     }
 
-    /// `bytes` with each octet outside US-ASCII written as `%HH`, the encoding RFC 7578 §4.2 gives non-ASCII file names.
     private static func percentEncoded(_ bytes: ArraySlice<Byte>) -> [Byte] {
         let digits = Array("0123456789ABCDEF".utf8)
         var result: [Byte] = []

@@ -1,6 +1,6 @@
 extension IETF.RFC.`7578`.Form.Data {
 
-    public struct Field: Hashable, Sendable {
+    @frozen public struct Field: Hashable, Sendable {
 
         public let name: String
 

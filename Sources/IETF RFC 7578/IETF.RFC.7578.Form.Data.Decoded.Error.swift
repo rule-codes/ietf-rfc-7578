@@ -1,6 +1,6 @@
 extension IETF.RFC.`7578`.Form.Data.Decoded {
 
-    public enum Error: Swift::Error, Hashable, Sendable {
+    @frozen public enum Error: Swift::Error, Hashable, Sendable {
 
         case missingContentDisposition
 
