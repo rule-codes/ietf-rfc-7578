@@ -70,12 +70,12 @@ extension IETF.RFC.`2046`.Multipart {
         in parts: [IETF.RFC.`2046`.BodyPart]
     ) -> Bool {
         var delimiter: [Byte] = []
-        delimiter.reserveCapacity(2 + boundary.rawValue.utf8.count)
+        delimiter.reserveCapacity(2 + boundary.description.utf8.count)
         delimiter.append(Byte(bitPattern: 0x2D))
         delimiter.append(Byte(bitPattern: 0x2D))
-        for byte in boundary.rawValue.utf8 { delimiter.append(Byte(bitPattern: byte)) }
+        for byte in boundary.description.utf8 { delimiter.append(Byte(bitPattern: byte)) }
         return parts.contains { part in
-            part.content.rawValue.firstRange(of: delimiter) != nil
+            [Byte](part.content).firstRange(of: delimiter) != nil
         }
     }
 
