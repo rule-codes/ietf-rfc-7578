@@ -69,9 +69,13 @@ extension IETF.RFC.`2046`.Multipart {
         _ boundary: IETF.RFC.`2046`.Boundary,
         in parts: [IETF.RFC.`2046`.BodyPart]
     ) -> Bool {
-        let delimiter = [Byte]("--\(boundary)".utf8.map(Byte.init(bitPattern:)))
+        var delimiter: [Byte] = []
+        delimiter.reserveCapacity(2 + boundary.rawValue.utf8.count)
+        delimiter.append(Byte(bitPattern: 0x2D))
+        delimiter.append(Byte(bitPattern: 0x2D))
+        for byte in boundary.rawValue.utf8 { delimiter.append(Byte(bitPattern: byte)) }
         return parts.contains { part in
-            [Byte](part.content).firstRange(of: delimiter) != nil
+            part.content.rawValue.firstRange(of: delimiter) != nil
         }
     }
 
