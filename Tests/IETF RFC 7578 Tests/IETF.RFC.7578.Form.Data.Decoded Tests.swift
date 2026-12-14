@@ -180,6 +180,18 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
                 let decoded = try multipart.formData()
                 #expect(decoded["username"] == "john_doe")
             }
+
+            @Test
+            func `Ordered fields keep their order and their repeated names`() throws {
+                let fields = [
+                    try IETF.RFC.`7578`.Form.Data.Field(name: "to", value: "b@example.com"),
+                    try IETF.RFC.`7578`.Form.Data.Field(name: "to", value: "a@example.com"),
+                    try IETF.RFC.`7578`.Form.Data.Field(name: "subject", value: "Hi"),
+                ]
+                let multipart = try IETF.RFC.`2046`.Multipart.formData(fields, boundary: "b7")
+
+                #expect(try multipart.formData().fields == fields)
+            }
         }
 
         @Suite

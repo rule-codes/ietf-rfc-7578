@@ -10,16 +10,34 @@ extension IETF.RFC.`2046`.Multipart {
         files: [IETF.RFC.`7578`.Form.Data.File] = [],
         boundary: String? = nil
     ) throws(Error) -> Self {
-        var parts: [IETF.RFC.`2046`.BodyPart] = []
-
+        var ordered: [IETF.RFC.`7578`.Form.Data.Field] = []
+        ordered.reserveCapacity(fields.count)
         for (name, value) in fields.sorted(by: { $0.key < $1.key }) {
+            do throws(IETF.RFC.`7578`.Form.Data.Error) {
+                ordered.append(try IETF.RFC.`7578`.Form.Data.Field(name: name, value: value))
+            } catch {
+                throw .invalidFormat("\(error)")
+            }
+        }
+        return try formData(ordered, files: files, boundary: boundary)
+    }
+
+    public static func formData(
+        _ fields: [IETF.RFC.`7578`.Form.Data.Field],
+        files: [IETF.RFC.`7578`.Form.Data.File] = [],
+        boundary: String? = nil
+    ) throws(Error) -> Self {
+        var parts: [IETF.RFC.`2046`.BodyPart] = []
+        parts.reserveCapacity(fields.count + files.count)
+
+        for field in fields {
             var headers = IETF.RFC.`2046`.BodyPart.Headers()
-            headers.contentDisposition = IETF.RFC.`2183`.ContentDisposition.formData(name: try fieldName(name))
+            headers.contentDisposition = IETF.RFC.`2183`.ContentDisposition.formData(name: try fieldName(field.name))
             headers.contentType = .textPlainUTF8
             parts.append(
                 IETF.RFC.`2046`.BodyPart(
                     headers: headers,
-                    content: IETF.RFC.`2046`.BodyPart.Content(value.utf8.map(Byte.init(bitPattern:)))
+                    content: IETF.RFC.`2046`.BodyPart.Content(field.value.utf8.map(Byte.init(bitPattern:)))
                 )
             )
         }
