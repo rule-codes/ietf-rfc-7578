@@ -9,11 +9,11 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
         _ body: Bytes,
         mediaType: IETF.RFC.`9110`.MediaType
     ) throws(Error) where Bytes.Element == UInt8 {
-        guard mediaType.type == "multipart", mediaType.subtype == "form-data" else {
-            throw .notFormData(mediaType.value)
+        guard mediaType.type == .multipart, mediaType.subtype.description == "form-data" else {
+            throw .notFormData(mediaType.description)
         }
         guard
-            let value = mediaType.parameters.first(where: { $0.key.lowercased() == "boundary" })?.value,
+            let value = mediaType.parameters.first(where: { $0.name.description == "boundary" })?.value,
             !value.isEmpty
         else {
             throw .missingBoundary

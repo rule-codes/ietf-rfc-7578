@@ -83,8 +83,8 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
                 let file = try #require(decoded.file(named: "avatar"))
                 #expect(file.fieldName == "avatar")
                 #expect(file.filename.rawValue == "photo.jpg")
-                #expect(file.contentType?.type == "image")
-                #expect(file.contentType?.subtype == "jpeg")
+                #expect(file.contentType?.type.description == "image")
+                #expect(file.contentType?.subtype.description == "jpeg")
                 #expect(file.content == bytes)
             }
 

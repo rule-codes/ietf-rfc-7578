@@ -9,11 +9,27 @@ import Testing
 
 enum `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {}
 
+private func multipartMediaType(
+    _ type: String,
+    _ subtype: String,
+    parameters: [String: String] = [:]
+) -> IETF.RFC.`9110`.MediaType {
+    do {
+        return IETF.RFC.`9110`.MediaType(
+            type: try .init(type),
+            subtype: try .init(subtype),
+            parameters: try parameters.map { .init(name: try .init($0.key), value: $0.value) }
+        )
+    } catch {
+        fatalError("\(error)")
+    }
+}
+
 extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
     @Suite
     struct `IETF.RFC.7578 Form Data Decoded from Media Type Tests` {
 
-        static let mediaType = IETF.RFC.`9110`.MediaType(
+        static let mediaType = multipartMediaType(
             "multipart",
             "form-data",
             parameters: ["boundary": "XyZ"]
@@ -49,8 +65,8 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
 
                 let file = try #require(decoded.file(named: "upload"))
                 #expect(file.filename.rawValue == "notes.txt")
-                #expect(file.contentType?.type == "text")
-                #expect(file.contentType?.subtype == "plain")
+                #expect(file.contentType?.type.description == "text")
+                #expect(file.contentType?.subtype.description == "plain")
                 #expect(file.content == Array("line one\r\nline two".utf8))
             }
 
@@ -112,9 +128,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
 
             @Test
             func `Reads the boundary from a parsed Content-Type`() throws {
-                let mediaType = try #require(
-                    IETF.RFC.`9110`.MediaType(parsing: "Multipart/Form-Data; Boundary=\"XyZ\"")
-                )
+                let mediaType = try IETF.RFC.`9110`.MediaType("Multipart/Form-Data; Boundary=\"XyZ\"")
 
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)
 
@@ -133,7 +147,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
                     fields: ["name": "Ada", "city": "Zürich"],
                     files: [file]
                 )
-                let mediaType = IETF.RFC.`9110`.MediaType(
+                let mediaType = multipartMediaType(
                     "multipart",
                     "form-data",
                     parameters: ["boundary": multipart.boundary.rawValue]
@@ -213,7 +227,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
 
             @Test
             func `A media type without a boundary fails`() {
-                let mediaType = IETF.RFC.`9110`.MediaType("multipart", "form-data")
+                let mediaType = multipartMediaType("multipart", "form-data")
 
                 #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.missingBoundary) {
                     try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)
@@ -222,7 +236,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
 
             @Test
             func `An empty boundary fails as missing`() {
-                let mediaType = IETF.RFC.`9110`.MediaType(
+                let mediaType = multipartMediaType(
                     "multipart",
                     "form-data",
                     parameters: ["boundary": ""]
@@ -236,7 +250,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
             @Test
             func `A boundary longer than 70 characters fails`() {
                 let boundary = String(repeating: "a", count: 71)
-                let mediaType = IETF.RFC.`9110`.MediaType(
+                let mediaType = multipartMediaType(
                     "multipart",
                     "form-data",
                     parameters: ["boundary": boundary]
@@ -249,7 +263,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
 
             @Test
             func `A media type that is not multipart/form-data fails`() {
-                let mixed = IETF.RFC.`9110`.MediaType(
+                let mixed = multipartMediaType(
                     "multipart",
                     "mixed",
                     parameters: ["boundary": "XyZ"]
@@ -259,7 +273,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
                     try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mixed)
                 }
                 #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.notFormData("application/json")) {
-                    try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: .json)
+                    try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: multipartMediaType("application", "json"))
                 }
             }
 
