@@ -14,11 +14,13 @@ private func multipartMediaType(
     _ subtype: String,
     parameters: [String: String] = [:]
 ) -> IETF.RFC.`9110`.MediaType {
-    do {
+    do throws(IETF.RFC.`6838`.MediaType.Name.Error) {
         return IETF.RFC.`9110`.MediaType(
             type: try .init(type),
             subtype: try .init(subtype),
-            parameters: try parameters.map { .init(name: try .init($0.key), value: $0.value) }
+            parameters: try parameters.map { entry throws(IETF.RFC.`6838`.MediaType.Name.Error) in
+                .init(name: try .init(entry.key), value: entry.value)
+            }
         )
     } catch {
         fatalError("\(error)")
