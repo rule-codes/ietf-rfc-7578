@@ -3,7 +3,7 @@ public import IETF_RFC_2183
 
 extension IETF.RFC.`7578`.Form.Data {
 
-    @frozen public struct File: Hashable, Sendable {
+    @frozen public struct File: Hashable {
 
         public let fieldName: String
 

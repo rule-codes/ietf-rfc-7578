@@ -5,7 +5,7 @@ import IETF_RFC_2183
 
 extension IETF.RFC.`7578`.Form.Data {
 
-    @frozen public struct Decoded: Hashable, Sendable {
+    @frozen public struct Decoded: Hashable {
 
         public let fields: [Field]
 
@@ -186,13 +186,13 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
             if octets.count >= 2, octets[0] == 0xFE, octets[1] == 0xFF {
                 return utf16Text(octets.dropFirst(2), bigEndian: true)
             }
-            return utf16Text(octets[...], bigEndian: true)
+            return utf16Text(octets[octets.startIndex...], bigEndian: true)
 
         case "UTF-16BE":
-            return utf16Text(octets[...], bigEndian: true)
+            return utf16Text(octets[octets.startIndex...], bigEndian: true)
 
         case "UTF-16LE":
-            return utf16Text(octets[...], bigEndian: false)
+            return utf16Text(octets[octets.startIndex...], bigEndian: false)
 
         default:
             return nil
