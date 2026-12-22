@@ -138,14 +138,14 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
             }
 
             @Test
-            func `Decodes what formData(fields:files:boundary:) builds`() throws {
+            func `Decodes what multipart(fields:files:boundary:) builds`() throws {
                 let file = try IETF.RFC.`7578`.Form.Data.File(
                     fieldName: "avatar",
                     filename: try IETF.RFC.`2183`.Filename("photo.jpg"),
                     contentType: try IETF.RFC.`2045`.ContentType("image/jpeg"),
                     content: [0xFF, 0xD8, 0xFF, 0xE0]
                 )
-                let multipart = try IETF.RFC.`2046`.Multipart.formData(
+                let multipart = try IETF.RFC.`7578`.Form.Data.multipart(
                     fields: ["name": "Ada", "city": "Zürich"],
                     files: [file]
                 )
@@ -157,7 +157,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
 
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([Byte](multipart).map(\.bitPattern), mediaType: mediaType)
 
-                #expect(decoded == (try multipart.formData()))
+                #expect(decoded == (try IETF.RFC.`7578`.Form.Data.Decoded(multipart)))
                 #expect(decoded["city"] == "Zürich")
                 #expect(decoded.file(named: "avatar")?.content == [0xFF, 0xD8, 0xFF, 0xE0])
             }

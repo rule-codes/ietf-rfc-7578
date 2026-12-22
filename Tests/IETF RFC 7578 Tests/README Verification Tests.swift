@@ -20,7 +20,7 @@ extension `README Verification Tests`.`README Verification`.Unit {
     @Test
     func `Example from source: Creating Form Data with Fields`() throws {
 
-        let formData = try IETF.RFC.`2046`.Multipart.formData(
+        let formData = try IETF.RFC.`7578`.Form.Data.multipart(
             fields: [
                 "username": "john_doe",
                 "email": "john@example.com",
@@ -43,7 +43,7 @@ extension `README Verification Tests`.`README Verification`.Unit {
             content: imageData
         )
 
-        let formData = try IETF.RFC.`2046`.Multipart.formData(
+        let formData = try IETF.RFC.`7578`.Form.Data.multipart(
             fields: ["username": "john_doe"],
             files: [file]
         )
@@ -77,7 +77,7 @@ extension `README Verification Tests`.`README Verification`.Unit {
     @Test
     func `Content-Disposition Escaping: Special Characters in Names`() throws {
 
-        let formData = try IETF.RFC.`2046`.Multipart.formData(
+        let formData = try IETF.RFC.`7578`.Form.Data.multipart(
             fields: ["field\"name": "value"]
         )
 
@@ -106,7 +106,7 @@ extension `README Verification Tests`.`README Verification`.Unit {
             content: textData
         )
 
-        let formData = try IETF.RFC.`2046`.Multipart.formData(
+        let formData = try IETF.RFC.`7578`.Form.Data.multipart(
             fields: ["description": "My files"],
             files: [imageFile, textFile]
         )

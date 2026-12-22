@@ -172,12 +172,12 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             }
 
             @Test
-            func `Multipart formData decode entry projects fields and files`() throws {
-                let multipart = try IETF.RFC.`2046`.Multipart.formData(
+            func `Multipart decode entry projects fields and files`() throws {
+                let multipart = try IETF.RFC.`7578`.Form.Data.multipart(
                     fields: ["username": "john_doe"]
                 )
 
-                let decoded = try multipart.formData()
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(multipart)
                 #expect(decoded["username"] == "john_doe")
             }
 
@@ -188,9 +188,9 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
                     try IETF.RFC.`7578`.Form.Data.Field(name: "to", value: "a@example.com"),
                     try IETF.RFC.`7578`.Form.Data.Field(name: "subject", value: "Hi"),
                 ]
-                let multipart = try IETF.RFC.`2046`.Multipart.formData(fields, boundary: "b7")
+                let multipart = try IETF.RFC.`7578`.Form.Data.multipart(fields, boundary: "b7")
 
-                #expect(try multipart.formData().fields == fields)
+                #expect(try IETF.RFC.`7578`.Form.Data.Decoded(multipart).fields == fields)
             }
         }
 
@@ -367,23 +367,23 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Default boundary does not occur in the content`() throws {
                 let content = "--------FormData1text and ----Part_ prefix"
-                let multipart = try IETF.RFC.`2046`.Multipart.formData(fields: ["a": content])
+                let multipart = try IETF.RFC.`7578`.Form.Data.multipart(fields: ["a": content])
                 let delimiter = "--\(multipart.boundary.rawValue)"
                 #expect(!content.contains(delimiter))
-                #expect(try multipart.formData()["a"] == content)
+                #expect(try IETF.RFC.`7578`.Form.Data.Decoded(multipart)["a"] == content)
             }
 
             @Test
             func `Default boundary is not predictable`() throws {
-                let first = try IETF.RFC.`2046`.Multipart.formData(fields: ["a": "1"])
-                let second = try IETF.RFC.`2046`.Multipart.formData(fields: ["a": "1"])
+                let first = try IETF.RFC.`7578`.Form.Data.multipart(fields: ["a": "1"])
+                let second = try IETF.RFC.`7578`.Form.Data.multipart(fields: ["a": "1"])
                 #expect(first.boundary.rawValue != second.boundary.rawValue)
             }
 
             @Test
             func `Explicit boundary occurring in the content is rejected`() {
                 #expect(throws: IETF.RFC.`2046`.Multipart.Error.self) {
-                    try IETF.RFC.`2046`.Multipart.formData(
+                    try IETF.RFC.`7578`.Form.Data.multipart(
                         fields: ["a": "before\r\n--fixed\r\nafter"],
                         boundary: "fixed"
                     )
@@ -403,7 +403,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
                     content: imageBytes
                 )
 
-                let multipart = try IETF.RFC.`2046`.Multipart.formData(
+                let multipart = try IETF.RFC.`7578`.Form.Data.multipart(
                     fields: [
                         "username": "john_doe",
                         "email": "john@example.com",
@@ -411,7 +411,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
                     files: [file]
                 )
 
-                let decoded = try multipart.formData()
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(multipart)
 
                 #expect(decoded["username"] == "john_doe")
                 #expect(decoded["email"] == "john@example.com")
@@ -421,11 +421,11 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
             @Test
             func `Decoded projection replaces JSON-round-trip extraction (B2-09)`() throws {
 
-                let multipart = try IETF.RFC.`2046`.Multipart.formData(
+                let multipart = try IETF.RFC.`7578`.Form.Data.multipart(
                     fields: ["a": "1", "b": "two", "c": "✓"]
                 )
 
-                let decoded = try multipart.formData()
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(multipart)
                 let mapping = Dictionary(
                     decoded.fields.map { ($0.name, $0.value) },
                     uniquingKeysWith: { first, _ in first }

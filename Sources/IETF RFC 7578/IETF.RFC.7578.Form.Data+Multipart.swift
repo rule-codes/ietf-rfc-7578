@@ -3,13 +3,15 @@ import IETF_RFC_2045
 public import IETF_RFC_2046
 import IETF_RFC_2183
 
-extension IETF.RFC.`2046`.Multipart {
+extension IETF.RFC.`7578`.Form.Data {
 
-    public static func formData(
+    public static func multipart(
         fields: [String: String],
         files: [IETF.RFC.`7578`.Form.Data.File] = [],
         boundary: String? = nil
-    ) throws(Error) -> Self {
+    ) throws(IETF.RFC.`2046`.Multipart.Error)
+        -> IETF.RFC.`2046`.Multipart
+    {
         var ordered: [IETF.RFC.`7578`.Form.Data.Field] = []
         ordered.reserveCapacity(fields.count)
         for (name, value) in fields.sorted(by: { $0.key < $1.key }) {
@@ -19,14 +21,16 @@ extension IETF.RFC.`2046`.Multipart {
                 throw .invalidFormat("\(error)")
             }
         }
-        return try formData(ordered, files: files, boundary: boundary)
+        return try multipart(ordered, files: files, boundary: boundary)
     }
 
-    public static func formData(
+    public static func multipart(
         _ fields: [IETF.RFC.`7578`.Form.Data.Field],
         files: [IETF.RFC.`7578`.Form.Data.File] = [],
         boundary: String? = nil
-    ) throws(Error) -> Self {
+    ) throws(IETF.RFC.`2046`.Multipart.Error)
+        -> IETF.RFC.`2046`.Multipart
+    {
         var parts: [IETF.RFC.`2046`.BodyPart] = []
         parts.reserveCapacity(fields.count + files.count)
 
@@ -76,7 +80,7 @@ extension IETF.RFC.`2046`.Multipart {
             effectiveBoundary = candidate
         }
 
-        return try Self(
+        return try IETF.RFC.`2046`.Multipart(
             subtype: .formData,
             parts: parts,
             boundary: effectiveBoundary
@@ -97,17 +101,13 @@ extension IETF.RFC.`2046`.Multipart {
         }
     }
 
-    private static func fieldName(_ name: String) throws(Error) -> IETF.RFC.`2183`.ParameterValue {
+    private static func fieldName(
+        _ name: String
+    ) throws(IETF.RFC.`2046`.Multipart.Error) -> IETF.RFC.`2183`.ParameterValue {
         do throws(IETF.RFC.`2183`.ParameterValue.Error) {
             return try IETF.RFC.`2183`.ParameterValue(name)
         } catch {
             throw .invalidFormat("\(error)")
         }
-    }
-
-    public func formData() throws(IETF.RFC.`7578`.Form.Data.Decoded.Error)
-        -> IETF.RFC.`7578`.Form.Data.Decoded
-    {
-        try IETF.RFC.`7578`.Form.Data.Decoded(self)
     }
 }
