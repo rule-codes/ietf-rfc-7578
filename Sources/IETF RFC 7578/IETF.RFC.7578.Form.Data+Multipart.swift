@@ -2,6 +2,7 @@ import Byte
 import IETF_RFC_2045
 public import IETF_RFC_2046
 import IETF_RFC_2183
+import Standard_Library_Extensions
 
 extension IETF.RFC.`7578`.Form.Data {
 
@@ -97,7 +98,7 @@ extension IETF.RFC.`7578`.Form.Data {
         delimiter.append(Byte(bitPattern: 0x2D))
         for byte in boundary.description.utf8 { delimiter.append(Byte(bitPattern: byte)) }
         return parts.contains { part in
-            [Byte](part.content).firstRange(of: delimiter) != nil
+            [Byte](part.content).range(of: delimiter) != nil
         }
     }
 
