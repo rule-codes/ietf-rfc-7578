@@ -118,7 +118,7 @@ extension IETF.RFC.`7578`.Form.Data {
     ) throws(IETF.RFC.`2046`.Multipart.Error) -> IETF.RFC.`2046`.BodyPart.Headers {
         var headers = IETF.RFC.`2046`.BodyPart.Headers()
         headers.contentDisposition = IETF.RFC.`2183`.ContentDisposition.formData(name: try fieldName(field.name))
-        headers.contentType = .textPlainUTF8
+        headers.contentType = field.contentType ?? .textPlainUTF8
         return headers
     }
 

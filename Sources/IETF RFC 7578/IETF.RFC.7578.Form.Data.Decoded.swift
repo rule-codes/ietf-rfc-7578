@@ -64,7 +64,11 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
                 }
                 let field: IETF.RFC.`7578`.Form.Data.Field
                 do throws(IETF.RFC.`7578`.Form.Data.Error) {
-                    field = try IETF.RFC.`7578`.Form.Data.Field(name: name, value: value)
+                    field = try IETF.RFC.`7578`.Form.Data.Field(
+                        name: name,
+                        value: value,
+                        contentType: part.headers.contentType.flatMap { Self.isPlain($0) ? nil : $0 }
+                    )
                 } catch {
 
                     throw .missingFieldName
@@ -118,6 +122,10 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
 extension IETF.RFC.`7578`.Form.Data.Decoded {
 
     private static let charsetFieldName = "_charset_"
+
+    private static func isPlain(_ type: IETF.RFC.`2045`.ContentType) -> Bool {
+        type.mediaType.description == "text/plain"
+    }
 
     private static func defaultCharset(
         of parts: [IETF.RFC.`2046`.BodyPart]

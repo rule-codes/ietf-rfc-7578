@@ -1,3 +1,4 @@
+import IETF_RFC_2045
 import Testing
 
 @testable import IETF_RFC_7578
@@ -15,6 +16,17 @@ extension `IETF.RFC.7578.Form.Data.Field Tests` {
                 let field = try IETF.RFC.`7578`.Form.Data.Field(name: "username", value: "john_doe")
                 #expect(field.name == "username")
                 #expect(field.value == "john_doe")
+            }
+
+            @Test
+            func `A field of a stated content type is written with it and read back`() throws {
+                let json = try IETF.RFC.`2045`.ContentType(type: "application", subtype: "json")
+                let field = try IETF.RFC.`7578`.Form.Data.Field(name: "vars", value: "{}", contentType: json)
+                let multipart = try IETF.RFC.`7578`.Form.Data.multipart([field], boundary: "edge")
+
+                let read = try IETF.RFC.`7578`.Form.Data.Decoded(multipart)
+
+                #expect(read.fields == [field])
             }
 
             @Test
