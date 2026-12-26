@@ -32,13 +32,11 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2183", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
-        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
             name: "IETF RFC 7578",
             dependencies: [
-                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),

@@ -192,6 +192,36 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
 
                 #expect(try IETF.RFC.`7578`.Form.Data.Decoded(multipart).fields == fields)
             }
+
+            @Test
+            func `Writing straight into a buffer prints the same bytes as the built multipart`() throws {
+                let fields = [try IETF.RFC.`7578`.Form.Data.Field(name: "to", value: "b--b6")]
+                let files = [
+                    try IETF.RFC.`7578`.Form.Data.File(
+                        fieldName: "file",
+                        filename: try IETF.RFC.`2183`.Filename("a.txt"),
+                        contentType: .textPlainUTF8,
+                        content: [0x2D, 0x2D, 0x62]
+                    )
+                ]
+                let built = try IETF.RFC.`7578`.Form.Data.multipart(fields, files: files, boundary: "b7")
+                var written: [Byte] = []
+                try IETF.RFC.`7578`.Form.Data.write(fields, files: files, boundary: built.boundary, into: &written)
+
+                #expect(written == [Byte](built))
+            }
+
+            @Test
+            func `Writing refuses a boundary that a part contains and writes nothing`() throws {
+                let fields = [try IETF.RFC.`7578`.Form.Data.Field(name: "a", value: "x\r\n--b7\r\n")]
+                let boundary = try IETF.RFC.`2046`.Boundary("b7")
+                var written: [Byte] = []
+
+                #expect(throws: IETF.RFC.`2046`.Multipart.Error.self) {
+                    try IETF.RFC.`7578`.Form.Data.write(fields, boundary: boundary, into: &written)
+                }
+                #expect(written.isEmpty)
+            }
         }
 
         @Suite
