@@ -63,4 +63,49 @@ struct `IETF.RFC.7578+Codable Tests` {
             )
         }
     }
+
+    @Test
+    func `a file codes as its names, its type and its bytes`() throws {
+        let file = try IETF.RFC.`7578`.Form.Data.File(
+            fieldName: "avatar",
+            filename: try IETF.RFC.`2183`.Filename("photo.jpg"),
+            content: [0xFF, 0xD8]
+        )
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+
+        #expect(
+            String(decoding: try encoder.encode(file), as: UTF8.self)
+                == #"{"content":[255,216],"fieldName":"avatar","filename":"photo.jpg"}"#
+        )
+    }
+
+    @Test
+    func `a field with a content type round-trips through JSON`() throws {
+        let field = try IETF.RFC.`7578`.Form.Data.Field(
+            name: "vars",
+            value: "{}",
+            contentType: try IETF.RFC.`2045`.ContentType("application/json")
+        )
+
+        let encoded = try JSONEncoder().encode(field)
+
+        #expect(try JSONDecoder().decode(IETF.RFC.`7578`.Form.Data.Field.self, from: encoded) == field)
+    }
+
+    @Test
+    func `a file with an empty field name fails to decode at that name`() {
+        let error = #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(
+                IETF.RFC.`7578`.Form.Data.File.self,
+                from: Data(#"{"fieldName":"","filename":"x","content":[]}"#.utf8)
+            )
+        }
+        guard case .dataCorrupted(let context) = error else {
+            Issue.record("\(String(describing: error))")
+            return
+        }
+        #expect(context.codingPath.map(\.stringValue) == ["fieldName"])
+    }
 }

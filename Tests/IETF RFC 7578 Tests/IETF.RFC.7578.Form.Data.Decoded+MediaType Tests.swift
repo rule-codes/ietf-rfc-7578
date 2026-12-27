@@ -316,6 +316,73 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
                 }
             }
 
+            @Test(arguments: [
+                ("--XyZ\rContent-Disposition: form-data; name=\"a\"\r\r1\r\n--XyZ--", "1"),
+                ("--XyZ\nContent-Disposition: form-data; name=\"a\"\r\n\n1\n--XyZ--", "1"),
+                ("--XyZ\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n\r\n--XyZ--", ""),
+                ("--XyZ\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\r\n--XyZ--", "1\r"),
+                ("--XyZ\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\n\n--XyZ--", "1\n"),
+                ("--XyZ\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r--XyZ--\r\n--XyZ--", "1\r--XyZ--"),
+                ("--XyZ\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nx--XyZ--\r\n--XyZ--", "x--XyZ--"),
+                ("--XyZ\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n--XyZ-\r\n--XyZ--", "--XyZ-"),
+                ("--XyZabc\r\n--XyZ\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--XyZ--", "1"),
+                ("\r\n--XyZ\t \r\nContent-Disposition: form-data; name=\"a\"\r\n\r\n1\r\n--XyZ--x\r\n--XyZ", "1"),
+            ])
+            func `A field's value ends at the line break before its delimiter`(
+                _ text: String,
+                _ value: String
+            ) throws {
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(Array(text.utf8), mediaType: mediaType)
+
+                #expect(decoded.fields.map(\.value) == [value])
+            }
+
+            @Test
+            func `Two delimiters with nothing between them hold a part without header fields`() {
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.invalidBodyPart("header fields are not followed by an empty line")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(body(["--XyZ", "--XyZ--"]), mediaType: mediaType)
+                }
+            }
+
+            @Test
+            func `A header line without a colon fails`() {
+                let bytes = body(["--XyZ", "no colon", "", "x", "--XyZ--"])
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.invalidBodyPart("Invalid header line (missing ':'): 'no colon'")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
+                }
+            }
+
+            @Test(arguments: ["7bit", "8bit", "binary"])
+            func `An identity Content-Transfer-Encoding leaves the content as it is`(_ encoding: String) throws {
+                let bytes = body([
+                    "--XyZ",
+                    "Content-Disposition: form-data; name=\"a\"",
+                    "Content-Transfer-Encoding: \(encoding)",
+                    "",
+                    "aGk=",
+                    "--XyZ--",
+                ])
+
+                #expect(try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)["a"] == "aGk=")
+            }
+
+            @Test
+            func `A type other than multipart fails, also with the subtype form-data`() {
+                let mediaType = multipartMediaType("text", "form-data", parameters: ["boundary": "XyZ"])
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.notFormData("text/form-data; boundary=XyZ")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)
+                }
+            }
+
+            @Test
+            func `The boundary is found beside other parameters`() throws {
+                let mediaType = try IETF.RFC.`9110`.MediaType("multipart/form-data; charset=utf-8; boundary=XyZ")
+
+                #expect(try IETF.RFC.`7578`.Form.Data.Decoded(textAndFile, mediaType: mediaType)["title"] == "Hello, world")
+            }
+
             @Test
             func `A part without Content-Disposition fails`() {
                 let bytes = body([

@@ -353,6 +353,107 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
                 #expect(decoded["nobom"] == "Hi")
             }
 
+            @Test(
+                arguments: [
+                    ("UTF-16", [0xFE, 0xFF, 0x20, 0xAC], "€"),
+                    ("UTF-16", [0xFF, 0xFE], ""),
+                    ("UTF-16", [], ""),
+                    ("UTF-16", [0xFF, 0x48], "\u{FF48}"),
+                    ("UTF-16", [0xFE, 0x48], "\u{FE48}"),
+                    ("UTF-16", [0x01, 0xFE], "\u{01FE}"),
+                    ("UTF-16", [0x01, 0xFF], "\u{01FF}"),
+                    ("UTF-16BE", [0xD8, 0x3D, 0xDC, 0x4B], "👋"),
+                    ("UTF-16LE", [0xAC, 0x20, 0x48, 0x00], "€H"),
+                    ("US-ASCII", [0x00, 0x7F], "\u{00}\u{7F}"),
+                    ("ASCII", [0x48, 0x69], "Hi"),
+                    ("latin1", [0x7F, 0x80, 0xFF], "\u{7F}\u{80}\u{FF}"),
+                    ("utf-8", [0xE2, 0x82, 0xAC], "€"),
+                ] as [(String, [UInt8], String)]
+            )
+            func `Each supported charset decodes to its text`(
+                _ charset: String,
+                _ content: [UInt8],
+                _ text: String
+            ) throws {
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
+                    try fieldPart(
+                        name: "a",
+                        content: content,
+                        contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=\(charset)")
+                    )
+                ])
+
+                #expect(decoded["a"] == text)
+            }
+
+            @Test(
+                arguments: [
+                    ("UTF-16", [0xFF, 0xFE, 0x48]),
+                    ("UTF-16", [0x48]),
+                    ("UTF-16", [0xFF]),
+                    ("UTF-16BE", [0xD8, 0x3D]),
+                    ("UTF-16LE", [0x3D, 0xD8]),
+                    ("US-ASCII", [0x80]),
+                    ("ASCII", [0xC3, 0xA9]),
+                    ("UTF-8", [0xE2, 0x82]),
+                ] as [(String, [UInt8])]
+            )
+            func `Content outside its supported charset throws invalidTextContent`(
+                _ charset: String,
+                _ content: [UInt8]
+            ) throws {
+                let part = try fieldPart(
+                    name: "a",
+                    content: content,
+                    contentType: try IETF.RFC.`2045`.ContentType("text/plain; charset=\(charset)")
+                )
+
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.invalidTextContent(fieldName: "a")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded([part])
+                }
+            }
+
+            @Test
+            func `A field or a file with an empty name throws missingFieldName`() throws {
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.missingFieldName) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded([try fieldPart(name: "", value: "x")])
+                }
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.missingFieldName) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded([try filePart(name: "", filename: "a.txt", content: [])])
+                }
+            }
+
+            @Test
+            func `A _charset_ field that is not UTF-8 or names no charset throws`() throws {
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.invalidTextContent(fieldName: "_charset_")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded([try fieldPart(name: "_charset_", content: [0xFF])])
+                }
+                #expect(throws: IETF.RFC.`7578`.Form.Data.Decoded.Error.unsupportedCharset("a b")) {
+                    try IETF.RFC.`7578`.Form.Data.Decoded([try fieldPart(name: "_charset_", value: "a b")])
+                }
+            }
+
+            @Test
+            func `A file named _charset_ sets no default charset`() throws {
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
+                    try filePart(name: "_charset_", filename: "a.txt", content: Array("ISO-8859-1".utf8)),
+                    try fieldPart(name: "a", value: "é"),
+                ])
+
+                #expect(decoded["a"] == "é")
+            }
+
+            @Test
+            func `A field keeps a content type that is not text-plain`() throws {
+                let html = try IETF.RFC.`2045`.ContentType("text/html")
+                let decoded = try IETF.RFC.`7578`.Form.Data.Decoded([
+                    try fieldPart(name: "a", value: "1", contentType: html),
+                    try fieldPart(name: "b", value: "2", contentType: .textPlainUTF8),
+                ])
+
+                #expect(decoded.fields.map(\.contentType) == [html, nil])
+            }
+
             @Test
             func `Odd-length UTF-16 content throws invalidTextContent`() throws {
                 let part = try fieldPart(

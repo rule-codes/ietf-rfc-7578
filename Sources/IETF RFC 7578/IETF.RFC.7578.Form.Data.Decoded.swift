@@ -112,7 +112,7 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
 
             throw .invalidDispositionType(disposition.type.description)
         }
-        guard let name = disposition.name?.value, !name.isEmpty else {
+        guard let name = disposition.name?.value else {
             throw .missingFieldName
         }
         return (name, disposition.filename)
@@ -214,14 +214,10 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
         guard octets.count.isMultiple(of: 2) else { return nil }
         var codeUnits: [UInt16] = []
         codeUnits.reserveCapacity(octets.count / 2)
-        var index = octets.startIndex
-        while index < octets.endIndex {
-            let first = UInt16(octets[index])
-            let second = UInt16(octets[octets.index(after: index)])
-            codeUnits.append(
-                bigEndian ? (first << 8) | second : (second << 8) | first
-            )
-            index = octets.index(index, offsetBy: 2)
+        var iterator = octets.makeIterator()
+        while let first = iterator.next(), let second = iterator.next() {
+            let (high, low) = bigEndian ? (first, second) : (second, first)
+            codeUnits.append(UInt16(high) << 8 | UInt16(low))
         }
         return String(validating: codeUnits, as: UTF16.self)
     }

@@ -61,10 +61,8 @@ extension IETF.RFC.`7578`.Form.Data {
             }
             guard !occurs(effectiveBoundary, in: parts) else { throw collision(effectiveBoundary) }
         } else {
-            var candidate = IETF.RFC.`2046`.Boundary.random()
-            while occurs(candidate, in: parts) {
-                candidate = IETF.RFC.`2046`.Boundary.random()
-            }
+            var candidate: IETF.RFC.`2046`.Boundary
+            repeat { candidate = .random() } while occurs(candidate, in: parts)
             effectiveBoundary = candidate
         }
 
@@ -82,18 +80,19 @@ extension IETF.RFC.`7578`.Form.Data {
         into buffer: inout Buffer
     ) throws(IETF.RFC.`2046`.Multipart.Error) {
         guard !fields.isEmpty || !files.isEmpty else { throw .emptyParts }
-        var size = boundary.description.utf8.count + 6
+        let framing = boundary.description.utf8.count &+ 192
+        var size = framing
         for field in fields {
             _ = try fieldName(field.name)
             guard !occurs(boundary, in: field.value.utf8) else { throw collision(boundary) }
-            size += framing(boundary) + field.name.utf8.count * 2 + field.value.utf8.count
+            size &+= framing &+ field.name.utf8.count &* 2 &+ field.value.utf8.count
         }
         for file in files {
             _ = try fieldName(file.fieldName)
             guard !occurs(boundary, in: file.content) else { throw collision(boundary) }
-            size += framing(boundary) + (file.fieldName.utf8.count + file.filename.value.utf8.count) * 2 + file.content.count
+            size &+= framing &+ (file.fieldName.utf8.count &+ file.filename.value.utf8.count) &* 2 &+ file.content.count
         }
-        buffer.reserveCapacity(buffer.count + size)
+        buffer.reserveCapacity(buffer.count &+ size)
         for field in fields {
             IETF.RFC.`2046`.Multipart.write(
                 try headers(field),
@@ -132,10 +131,6 @@ extension IETF.RFC.`7578`.Form.Data {
         )
         headers.contentType = file.contentType
         return headers
-    }
-
-    private static func framing(_ boundary: IETF.RFC.`2046`.Boundary) -> Int {
-        boundary.description.utf8.count + 192
     }
 
     private static func collision(_ boundary: IETF.RFC.`2046`.Boundary) -> IETF.RFC.`2046`.Multipart.Error {

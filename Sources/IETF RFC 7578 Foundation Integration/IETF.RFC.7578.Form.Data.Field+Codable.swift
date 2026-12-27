@@ -19,11 +19,10 @@ extension IETF.RFC.`7578`.Form.Data.Field: Encodable, Decodable {
         do throws(IETF.RFC.`7578`.Form.Data.Error) {
             try self.init(name: name, value: value, contentType: contentType)
         } catch {
-            throw DecodingError.dataCorrupted(
-                DecodingError.Context(
-                    codingPath: container.codingPath,
-                    debugDescription: String(describing: error)
-                )
+            throw DecodingError.dataCorruptedError(
+                forKey: .name,
+                in: container,
+                debugDescription: String(describing: error)
             )
         }
     }
@@ -32,6 +31,6 @@ extension IETF.RFC.`7578`.Form.Data.Field: Encodable, Decodable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(name, forKey: .name)
         try container.encode(value, forKey: .value)
-        try container.encodeIfPresent(contentType, forKey: .contentType)
+        if let contentType { try container.encode(contentType, forKey: .contentType) }
     }
 }
