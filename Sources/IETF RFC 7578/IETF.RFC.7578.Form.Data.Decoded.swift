@@ -42,7 +42,7 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
                         fieldName: name,
                         filename: filename,
                         contentType: part.headers.contentType,
-                        content: [Byte](part.content).map(\.bitPattern)
+                        content: [Byte](part.content).map { $0.bitPattern }
                     )
                 } catch {
 
@@ -168,7 +168,7 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
         _ bytes: [Byte],
         charset: IETF.RFC.`2045`.Charset
     ) -> String? {
-        let octets = bytes.map(\.bitPattern)
+        let octets = bytes.map { $0.bitPattern }
 
         switch charset.description.uppercased() {
         case "UTF-8":

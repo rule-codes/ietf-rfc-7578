@@ -141,7 +141,7 @@ extension IETF.RFC.`7578`.Form.Data {
         _ boundary: IETF.RFC.`2046`.Boundary,
         in parts: [IETF.RFC.`2046`.BodyPart]
     ) -> Bool {
-        parts.contains { occurs(boundary, in: [Byte]($0.content).lazy.map(\.bitPattern)) }
+        parts.contains { occurs(boundary, in: [Byte]($0.content).lazy.map { $0.bitPattern }) }
     }
 
     private static func occurs<Content: Swift::Collection<UInt8>>(
