@@ -90,7 +90,7 @@ extension IETF.RFC.`7578`.Form.Data {
         for file in files {
             _ = try fieldName(file.fieldName)
             guard !occurs(boundary, in: file.content) else { throw collision(boundary) }
-            size &+= framing &+ (file.fieldName.utf8.count &+ file.filename.value.utf8.count) &* 2 &+ file.content.count
+            size &+= framing &+ (file.fieldName.utf8.count &+ (file.filename?.value.utf8.count ?? 0)) &* 2 &+ file.content.count
         }
         buffer.reserveCapacity(buffer.count &+ size)
         for field in fields {
@@ -129,7 +129,7 @@ extension IETF.RFC.`7578`.Form.Data {
             name: try fieldName(file.fieldName),
             filename: file.filename
         )
-        headers.contentType = file.contentType
+        headers.contentType = file.contentType ?? (file.filename == nil ? .applicationOctetStream : nil)
         return headers
     }
 

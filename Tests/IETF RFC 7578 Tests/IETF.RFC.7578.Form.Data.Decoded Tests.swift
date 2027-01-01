@@ -82,7 +82,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
                 #expect(decoded.fields.isEmpty)
                 let file = try #require(decoded.file(named: "avatar"))
                 #expect(file.fieldName == "avatar")
-                #expect(file.filename.rawValue == "photo.jpg")
+                #expect(file.filename?.rawValue == "photo.jpg")
                 #expect(file.contentType?.type.description == "image")
                 #expect(file.contentType?.subtype.description == "jpeg")
                 #expect(file.content == bytes)
@@ -108,7 +108,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded Tests` {
 
                 let files = decoded.files(named: "attachments")
                 #expect(files.count == 2)
-                #expect(files.map(\.filename.rawValue) == ["a.txt", "b.txt"])
+                #expect(files.map(\.filename?.rawValue) == ["a.txt", "b.txt"])
             }
 
             @Test

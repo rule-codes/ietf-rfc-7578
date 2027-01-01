@@ -3,10 +3,43 @@ import IETF_RFC_2045
 import IETF_RFC_2046
 import IETF_RFC_2183
 import IETF_RFC_7578
+import IETF_RFC_9110
 import Testing
 
 @Suite
 struct `IETF.RFC.7578.Form.Data+Multipart Tests` {
+
+    @Test
+    func `a binary part without a file name is read and written back unchanged`() throws {
+        var body = [UInt8](
+            ("--b\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json\r\n\r\n{}\r\n"
+                + "--b\r\nContent-Disposition: form-data; name=\"source-archive\"\r\nContent-Type: application/zip\r\n\r\n").utf8
+        )
+        body += [0x50, 0x4B, 0x03, 0x04, 0xFF, 0x00]
+        body += [UInt8]("\r\n--b--\r\n".utf8)
+        let mediaType = try IETF.RFC.`9110`.MediaType("multipart/form-data; boundary=b")
+        let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(body, mediaType: mediaType)
+        #expect(decoded.fields.map(\.name) == ["metadata"])
+        let file = try #require(decoded.file(named: "source-archive"))
+        #expect(file.filename == nil)
+        #expect(file.contentType?.mediaType.description == "application/zip")
+        #expect(file.content == [0x50, 0x4B, 0x03, 0x04, 0xFF, 0x00])
+
+        var written: [Byte] = []
+        try IETF.RFC.`7578`.Form.Data.write(decoded.fields, files: decoded.files, boundary: try .init("b"), into: &written)
+        #expect(written.map(\.bitPattern) == body)
+    }
+
+    @Test
+    func `the declared type, not the bytes, tells a part without a file name from a field`() throws {
+        let body = [UInt8](
+            ("--b\r\nContent-Disposition: form-data; name=\"signature\"\r\nContent-Type: application/octet-stream\r\n\r\nabc\r\n"
+                + "--b\r\nContent-Disposition: form-data; name=\"note\"\r\n\r\nabc\r\n--b--\r\n").utf8
+        )
+        let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(body, mediaType: try .init("multipart/form-data; boundary=b"))
+        #expect(decoded.fields.map(\.name) == ["note"])
+        #expect(decoded.files.map(\.fieldName) == ["signature"])
+    }
 
     static func file(content: [UInt8]) throws -> IETF.RFC.`7578`.Form.Data.File {
         try IETF.RFC.`7578`.Form.Data.File(

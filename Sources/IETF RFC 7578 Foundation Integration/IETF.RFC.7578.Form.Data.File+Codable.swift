@@ -16,16 +16,17 @@ extension IETF.RFC.`7578`.Form.Data.File: Encodable, Decodable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let fieldName = try container.decode(String.self, forKey: .fieldName)
-        let filenameString = try container.decode(String.self, forKey: .filename)
-        let filename: IETF.RFC.`2183`.Filename
-        do throws(IETF.RFC.`2183`.Filename.Error) {
-            filename = try IETF.RFC.`2183`.Filename(filenameString)
-        } catch {
-            throw DecodingError.dataCorruptedError(
-                forKey: .filename,
-                in: container,
-                debugDescription: String(describing: error)
-            )
+        var filename: IETF.RFC.`2183`.Filename?
+        if let text = try container.decodeIfPresent(String.self, forKey: .filename) {
+            do throws(IETF.RFC.`2183`.Filename.Error) {
+                filename = try IETF.RFC.`2183`.Filename(text)
+            } catch {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .filename,
+                    in: container,
+                    debugDescription: String(describing: error)
+                )
+            }
         }
         let contentType = try container.decodeIfPresent(
             IETF.RFC.`2045`.ContentType.self,
@@ -52,7 +53,7 @@ extension IETF.RFC.`7578`.Form.Data.File: Encodable, Decodable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(fieldName, forKey: .fieldName)
-        try container.encode(filename, forKey: .filename)
+        try container.encodeIfPresent(filename, forKey: .filename)
         if let contentType { try container.encode(contentType, forKey: .contentType) }
         try container.encode(content, forKey: .content)
     }

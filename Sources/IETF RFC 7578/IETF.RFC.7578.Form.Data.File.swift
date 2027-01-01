@@ -7,7 +7,7 @@ extension IETF.RFC.`7578`.Form.Data {
 
         public let fieldName: String
 
-        public let filename: IETF.RFC.`2183`.Filename
+        public let filename: IETF.RFC.`2183`.Filename?
 
         public let contentType: IETF.RFC.`2045`.ContentType?
 
@@ -15,7 +15,7 @@ extension IETF.RFC.`7578`.Form.Data {
 
         public init(
             fieldName: String,
-            filename: IETF.RFC.`2183`.Filename,
+            filename: IETF.RFC.`2183`.Filename? = nil,
             contentType: IETF.RFC.`2045`.ContentType? = nil,
             content: [UInt8]
         ) throws(IETF.RFC.`7578`.Form.Data.Error) {

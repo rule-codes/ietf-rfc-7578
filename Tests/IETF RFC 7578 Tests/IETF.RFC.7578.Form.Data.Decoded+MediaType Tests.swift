@@ -66,7 +66,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
                 #expect(decoded["title"] == "Hello, world")
 
                 let file = try #require(decoded.file(named: "upload"))
-                #expect(file.filename.rawValue == "notes.txt")
+                #expect(file.filename?.rawValue == "notes.txt")
                 #expect(file.contentType?.type.description == "text")
                 #expect(file.contentType?.subtype.description == "plain")
                 #expect(file.content == Array("line one\r\nline two".utf8))
@@ -179,7 +179,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
                 let decoded = try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
 
                 let file = try #require(decoded.file(named: "cv"))
-                #expect(file.filename.rawValue == "r%C3%A9sum%C3%A9 %E6%97%A5%E6%9C%AC.pdf")
+                #expect(file.filename?.rawValue == "r%C3%A9sum%C3%A9 %E6%97%A5%E6%9C%AC.pdf")
                 #expect(file.content == Array("%PDF".utf8))
             }
 
@@ -194,7 +194,7 @@ extension `IETF.RFC.7578.Form.Data.Decoded+MediaType Tests` {
                         "--XyZ--",
                     ])
                     return try IETF.RFC.`7578`.Form.Data.Decoded(bytes, mediaType: mediaType)
-                        .file(named: "cv")?.filename.rawValue
+                        .file(named: "cv")?.filename?.rawValue
                 }
 
                 #expect(try filename("résumé.pdf") == "r%C3%A9sum%C3%A9.pdf")

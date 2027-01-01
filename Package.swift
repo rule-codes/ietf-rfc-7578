@@ -24,6 +24,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iana-media-types", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-2045", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/ietf-rfc-2046",
@@ -39,6 +40,7 @@ let package = Package(
             dependencies: [
                 .product(name: "IETF RFC", package: "ietf-rfc"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "IANA Media Types", package: "iana-media-types"),
                 .product(name: "IETF RFC 2045", package: "ietf-rfc-2045"),
                 .product(name: "IETF RFC 2046", package: "ietf-rfc-2046"),
                 .product(name: "IETF RFC 2183", package: "ietf-rfc-2183"),

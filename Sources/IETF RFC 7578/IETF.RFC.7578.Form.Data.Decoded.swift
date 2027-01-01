@@ -1,4 +1,5 @@
 import Byte
+import IANA_Media_Types
 import IETF_RFC_2045
 public import IETF_RFC_2046
 import IETF_RFC_2183
@@ -34,7 +35,7 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
         for part in parts {
             let (name, filename) = try Self.disposition(of: part)
 
-            if let filename {
+            if filename != nil || !Self.isText(part.headers.contentType) {
 
                 let file: IETF.RFC.`7578`.Form.Data.File
                 do throws(IETF.RFC.`7578`.Form.Data.Error) {
@@ -122,6 +123,11 @@ extension IETF.RFC.`7578`.Form.Data.Decoded {
 extension IETF.RFC.`7578`.Form.Data.Decoded {
 
     private static let charsetFieldName = "_charset_"
+
+    private static func isText(_ type: IETF.RFC.`2045`.ContentType?) -> Bool {
+        guard let type else { return true }
+        return type.mediaType.isTextual || type.charset != nil
+    }
 
     private static func isPlain(_ type: IETF.RFC.`2045`.ContentType) -> Bool {
         type.mediaType.description == "text/plain"
