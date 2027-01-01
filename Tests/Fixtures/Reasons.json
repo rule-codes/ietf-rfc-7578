@@ -1,16 +1,1 @@
-[
-  {
-    "place": "Sources/IETF RFC 7578 Foundation Integration/IETF.RFC.7578.Form.Data.Field+Codable.swift init unseen",
-    "digest": "c1b07de3a80b6c02-e2d73237e3062f0f",
-    "claim": "safe",
-    "reason": "decodeIfPresent takes every type and key: it returns nil for a key that is missing or null and throws for any other mismatch. It gets the type IETF.RFC.`2045`.ContentType and the key CodingKeys.contentType, which this file declares.",
-    "writer": 9872
-  },
-  {
-    "place": "Sources/IETF RFC 7578 Foundation Integration/IETF.RFC.7578.Form.Data.File+Codable.swift init unseen",
-    "digest": "435e085c7ea3f725-dd3212e1975a25bf",
-    "claim": "safe",
-    "reason": "decodeIfPresent takes every type and key: it returns nil for a key that is missing or null and throws for any other mismatch. It gets the type IETF.RFC.`2045`.ContentType and the key CodingKeys.contentType, which this file declares.",
-    "writer": 9872
-  }
-]
+[]
